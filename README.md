@@ -1,7 +1,7 @@
 # DS_Chat — 基于 Qt 的 DeepSeek 流式 AI 聊天客户端
 
 基于 **Qt Widgets + QtNetwork + QJson** 开发的桌面 AI 聊天客户端，接入 DeepSeek Chat API。
-支持 **SSE 流式逐字输出**、**多轮上下文对话**、**回车发送**，并针对网络异常做了超时保护与历史记录回滚。
+支持 **SSE 流式逐字输出**、**多轮上下文对话**、**回车发送**，内置 **API Key 设置界面与本地持久化**，并针对网络异常做了超时保护与历史记录回滚。
 
 <!-- TODO: 录制运行 GIF 后替换下方引用
 ![演示](docs/demo.gif)
@@ -14,6 +14,7 @@
 - **回车发送**：通过 `eventFilter` 拦截输入框按键，Enter 发送，体验对齐主流聊天软件
 - **暗色主题**：QSS 定制整套界面，用户/AI 消息前缀着色区分
 - **网络健壮性**：传输超时保护、失败回滚历史记录、防连发（请求期间禁用输入）
+- **Key 配置界面**：设置对话框密文输入，QSettings 持久化，环境变量兜底；首次运行自动引导
 - **中英文翻译**：基于 `qt_add_translations` 的多语言支持
 - **一键打包**：CMake 部署脚本生成免安装可执行文件
 
@@ -103,19 +104,46 @@ bool Widget::eventFilter(QObject *obj, QEvent *event) {
 }
 ```
 
+### 5. API Key 配置：设置对话框 + 两级读取
+
+程序不内置任何 Key，用户在设置对话框中输入自己的 Key。职责划分：**对话框只收集、不存储**——`SettingsDialog` 仅暴露 `apiKey()` 读取输入（密文显示），存取由主窗口负责：
+
+```cpp
+void Widget::onSettingsClicked() {
+    SettingsDialog dlg(this);
+    if (dlg.exec() == QDialog::Accepted) {   // 取消分支不改动任何状态
+        m_apiKey = dlg.apiKey();
+        QSettings s("DSChat", "DS_Chat");    // 持久化到当前用户注册表
+        s.setValue("apikey", m_apiKey);
+    }
+}
+```
+
+启动时两级读取，兼顾普通用户与开发者：
+
+```cpp
+QSettings s("DSChat", "DS_Chat");
+m_apiKey = s.value("apikey").toString();                  // 第一级：界面保存的
+if (m_apiKey.isEmpty())
+    m_apiKey = qEnvironmentVariable("DEEPSEEK_API_KEY");  // 第二级：开发者环境变量
+```
+
+- **空 Key 引导**：启动时或发送前检测到 Key 为空，自动弹出设置框，不发无效请求；
+- **存储安全考量**：QSettings 写入 `HKEY_CURRENT_USER` 下用户私有区域，无需提权、随用户隔离、可逆；更高安全等级可改用 QtKeychain 接入系统凭据管理器做加密存储。
+
 ## 构建
 
 环境要求：**Qt 6.5+**（Core / Widgets / Network）、**CMake 3.19+**。
 
 ```bash
-# 1. 配置 API Key（环境变量，不要写死在代码里）
-#    Windows (PowerShell):
-$env:DEEPSEEK_API_KEY = "你的Key"
-
-# 2. 构建
 cmake -B build -S .
 cmake --build build
 ```
+
+**API Key 配置**（二选一）：
+
+- 普通用户：首次启动自动弹出设置框，粘贴自己的 DeepSeek API Key，永久保存；
+- 开发者调试：设置环境变量 `DEEPSEEK_API_KEY`（PowerShell：`$env:DEEPSEEK_API_KEY = "你的Key"`）。
 
 ## 打包发布
 
@@ -134,7 +162,8 @@ DS_Chat/
 ├── CMakeLists.txt        # 构建配置（含部署脚本）
 ├── main.cpp              # 入口，加载翻译
 ├── widget.h/.cpp         # 核心逻辑：请求构造、SSE 解析、UI 状态
-├── widget.ui             # Qt Designer 界面文件
+├── widget.ui             # 主窗口界面文件
+├── settingsdialog.h/.cpp/.ui  # API Key 设置对话框
 └── DS_Chat_zh_CN.ts      # 中文翻译源
 ```
 
@@ -142,5 +171,5 @@ DS_Chat/
 
 - [ ] 聊天记录本地持久化（SQLite / JSON）
 - [ ] Markdown 渲染支持（代码块高亮）
-- [ ] 多模型 / 参数设置界面
+- [ ] 模型参数设置（temperature / max_tokens）
 - [ ] 自动滚动到最新消息（当前流式输出后视图不跟随）

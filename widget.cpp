@@ -12,7 +12,7 @@ Widget::Widget(QWidget *parent)
 
     m_net = new QNetworkAccessManager(this);
     // m_apiKey = qEnvironmentVariable("DEEPSEEK_API_KEY");
-    QSettings s("JJC", "DS_Chat");
+    QSettings s("DSChat", "DS_Chat");
     m_apiKey = s.value("apikey").toString();                  // 第一级：界面保存的
     if (m_apiKey.isEmpty())
         m_apiKey = qEnvironmentVariable("DEEPSEEK_API_KEY");  // 第二级：开发者环境变量
@@ -221,7 +221,7 @@ void Widget::onSettingsClicked()
         {
             qDebug()<<"输入API_KEY为空，不写入";
         }
-        QSettings s("JJC", "DS_Chat");                    // 持久化
+        QSettings s("DSChat", "DS_Chat");                    // 持久化
         s.setValue("apikey", m_apiKey);
     }
 }
