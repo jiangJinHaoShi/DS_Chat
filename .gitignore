@@ -1,0 +1,11 @@
+# 构建产物
+build/
+build-*/
+
+# IDE / Qt Creator 配置
+.qtc_clangd/
+*.user
+.qtcreator/
+
+# 调试日志
+debug_*.log
