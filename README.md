@@ -7,6 +7,8 @@
 ![演示](docs/demo.gif)
 -->
 
+[![Download](https://img.shields.io/badge/下载-v1.0-green)](https://github.com/jiangJinHaoShi/DS_Chat/releases/download/v1.0/DS_Chat_v1.0_win64.zip)
+
 ## 功能特性
 
 - **流式输出**：SSE（Server-Sent Events）逐块接收、逐字渲染，非整段刷新

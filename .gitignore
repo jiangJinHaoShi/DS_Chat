@@ -2,6 +2,10 @@
 build/
 build-*/
 
+# 发布产物
+deploy/
+*.zip
+
 # IDE / Qt Creator 配置
 .qtc_clangd/
 *.user
